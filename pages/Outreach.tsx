@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, MousePointer, BookOpen, Send, TrendingUp, Filter, ChevronDown, ChevronUp, Users, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
@@ -151,7 +152,7 @@ const Outreach: React.FC = () => {
 
         {/* Global KPI Cards */}
         {overallStats && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <MetricCard 
                     label="Emails Sent" 
                     value={overallStats.totalEmails.toLocaleString()} 
@@ -199,7 +200,7 @@ const CampaignCard: React.FC<{ campaign: CampaignAnalytics }> = ({ campaign }) =
     return (
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden transition-all duration-300">
             {/* Card Header */}
-            <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gray-50/50 dark:bg-gray-750">
+            <div className="p-4 md:p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gray-50/50 dark:bg-gray-750">
                 <div className="flex items-start gap-4">
                     <div className="p-3 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm">
                         <Mail className="text-blue-600 dark:text-blue-400" size={24} />
@@ -215,14 +216,14 @@ const CampaignCard: React.FC<{ campaign: CampaignAnalytics }> = ({ campaign }) =
                 </div>
                 <button 
                     onClick={() => setExpanded(!expanded)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+                    className="w-full md:w-auto flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
                 >
                     {expanded ? 'Collapse' : 'View Details'}
                     {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 md:p-6">
                 {/* Metrics Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                     <MiniMetric label="Leads" value={campaign.totalLeads} sub={`${campaign.researchedLeads} Researched`} />
@@ -234,7 +235,7 @@ const CampaignCard: React.FC<{ campaign: CampaignAnalytics }> = ({ campaign }) =
                 {/* Sequence Performance */}
                 <div className="mb-8">
                     <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">Sequence Performance</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                         <SequenceBar label="Email #1" stats={campaign.email1} color="bg-blue-500" />
                         <SequenceBar label="Email #2" stats={campaign.email2} color="bg-purple-500" />
                         <SequenceBar label="Email #3" stats={campaign.email3} color="bg-pink-500" />
@@ -328,10 +329,10 @@ const MiniMetric: React.FC<{ label: string; value: string | number; sub?: string
 );
 
 const MetricCard: React.FC<{ label: string; value: string; icon: any; color: string; trend?: 'high' | 'med' | 'low' }> = ({ label, value, icon: Icon, color, trend }) => (
-    <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
+    <div className="bg-white dark:bg-gray-800 p-4 md:p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
         <div>
             <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{label}</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
+            <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
         </div>
         <div className={`p-3 rounded-lg ${color}`}>
             <Icon size={20} />

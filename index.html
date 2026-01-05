@@ -4,8 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lead Gen OS - Revenue Command Center</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Enabled Typography Plugin -->
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <script>
+      // Global configuration
       tailwind.config = {
         darkMode: 'class',
         theme: {
@@ -22,7 +24,16 @@
             }
           }
         }
-      }
+      };
+
+      // Global Error Handler for Images (Fixes broken profile pictures)
+      // Capture phase (true) is required for error events as they don't bubble
+      window.addEventListener('error', function(e) {
+        if (e.target && (e.target.tagName === 'IMG')) {
+          console.warn('Hiding broken image:', e.target.src);
+          e.target.style.display = 'none';
+        }
+      }, true);
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,8 +73,14 @@
         background: rgba(31, 41, 55, 0.7);
         border: 1px solid rgba(55, 65, 81, 0.5);
       }
+      
+      @keyframes fade-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in { animation: fade-in 0.3s ease-out; }
     </style>
-  <script type="importmap">
+<script type="importmap">
 {
   "imports": {
     "react/": "https://esm.sh/react@^19.2.3/",
@@ -72,7 +89,13 @@
     "react-router-dom": "https://esm.sh/react-router-dom@^7.11.0",
     "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
     "recharts": "https://esm.sh/recharts@^3.6.0",
-    "dompurify": "https://esm.sh/dompurify@^3.3.1"
+    "dompurify": "https://esm.sh/dompurify@^3.3.1",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2",
+    "zod": "https://esm.sh/zod@3",
+    "path": "https://esm.sh/path@^0.12.7",
+    "vite": "https://esm.sh/vite@^7.3.0",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2",
+    "url": "https://esm.sh/url@^0.11.4"
   }
 }
 </script>

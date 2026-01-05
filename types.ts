@@ -215,3 +215,14 @@ export interface KnowledgeDocument {
   totalPages: string;
   notes: string;
 }
+
+export interface AppNotification {
+  id: string;
+  type: 'payment_due' | 'tier_expiry' | 'feature_limit' | 'new_feature' | 'upsell' | string;
+  priority: 'high' | 'medium' | 'low';
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  activeFrom: string;
+  activeUntil: string;
+  isDismissible: boolean;
+}

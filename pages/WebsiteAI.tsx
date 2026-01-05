@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useMemo } from 'react';
 import { getWebLeads, getWebConversations } from '../services/api';
 import { WebLead, WebConversationThread } from '../types';
@@ -9,6 +8,7 @@ const WebsiteAI: React.FC = () => {
   const [leads, setLeads] = useState<WebLead[]>([]);
   const [conversations, setConversations] = useState<WebConversationThread[]>([]);
   const [loading, setLoading] = useState(true);
+  const [chartData, setChartData] = useState<any[]>([]);
   
   // Interaction State
   const [selectedLead, setSelectedLead] = useState<WebLead | null>(null);
@@ -19,6 +19,31 @@ const WebsiteAI: React.FC = () => {
     Promise.all([getWebLeads(), getWebConversations()]).then(([leadsData, convsData]) => {
         setLeads(leadsData);
         setConversations(convsData);
+        
+        // Calculate Chart Data from Leads (Visitors vs Qualified)
+        const days = 7;
+        const data = [];
+        const now = new Date();
+
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(now.getDate() - i);
+            const dateStr = d.toISOString().split('T')[0];
+            const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+
+            const dailyLeads = leadsData.filter(l => l.firstSeen.startsWith(dateStr));
+            
+            // "Visitors" is loosely based on total captured sessions/leads for this demo as we don't have raw logs
+            const visitors = dailyLeads.length; 
+            const qualified = dailyLeads.filter(l => ['Qualified', 'Sales Ready', 'Booking'].includes(l.qualificationStatus) || ['Sales', 'Booking'].includes(l.intent)).length;
+
+            data.push({
+                name: dayName,
+                visitors: visitors,
+                leads: qualified
+            });
+        }
+        setChartData(data);
         setLoading(false);
     });
   }, []);
@@ -47,16 +72,6 @@ const WebsiteAI: React.FC = () => {
           l.lastName.toLowerCase().includes(lower)
       );
   }, [leads, leadSearch]);
-
-  const chartData = [
-    { name: 'Mon', visitors: 120, leads: 5 },
-    { name: 'Tue', visitors: 132, leads: 8 },
-    { name: 'Wed', visitors: 101, leads: 4 },
-    { name: 'Thu', visitors: 154, leads: 12 },
-    { name: 'Fri', visitors: 190, leads: 15 },
-    { name: 'Sat', visitors: 80, leads: 3 },
-    { name: 'Sun', visitors: 90, leads: 4 },
-  ];
 
   if (loading) return <div className="p-12 text-center text-gray-400">Syncing Web Data...</div>;
 
@@ -323,7 +338,7 @@ const WebsiteAI: React.FC = () => {
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">Last Active:</span>
-                                        <span className="text-gray-900 dark:text-white">{new Date(leadSearch.lastSeen || selectedLead.lastSeen).toLocaleDateString()}</span>
+                                        <span className="text-gray-900 dark:text-white">{new Date(selectedLead.lastSeen).toLocaleDateString()}</span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-gray-500">Source:</span>

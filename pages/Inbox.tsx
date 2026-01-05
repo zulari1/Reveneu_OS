@@ -1,19 +1,21 @@
+
 import React, { useEffect, useState } from 'react';
 import { getConversations } from '../services/api';
 import { Conversation, TimelineEvent } from '../types';
-import { Search, User, Sparkles, MessageSquare, AlertTriangle, Mail, Calendar, Video, Paperclip, ChevronLeft, CheckCircle2, Clock, MousePointer, BrainCircuit } from 'lucide-react';
+import { Search, User, Sparkles, MessageSquare, AlertTriangle, Mail, Calendar, Video, Paperclip, ChevronLeft, CheckCircle2, Clock, MousePointer, BrainCircuit, Info, X } from 'lucide-react';
 import DOMPurify from 'dompurify';
 
 const Inbox: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showMobileDetail, setShowMobileDetail] = useState(false);
 
   useEffect(() => {
     getConversations().then(data => {
         setConversations(data);
-        // Only select first on large screens by default, or keep behavior consistent but handle view state in render
-        if(window.innerWidth >= 768 && data.length > 0 && !selectedId) {
+        // Only select first on large screens by default
+        if(window.innerWidth >= 1024 && data.length > 0 && !selectedId) {
              setSelectedId(data[0].id);
         }
         setLoading(false);
@@ -22,7 +24,18 @@ const Inbox: React.FC = () => {
 
   const selectedConversation = conversations.find(c => c.id === selectedId);
 
-  // --- Renderers ---
+  // Improved HTML Formatter for AI Reports
+  const formatReport = (html: string) => {
+    if (!html) return '';
+    const clean = DOMPurify.sanitize(html, {
+        ADD_TAGS: ['img'],
+        ADD_ATTR: ['src', 'alt', 'class', 'style', 'width', 'height'],
+    });
+    return clean.replace(
+        /<img/g, 
+        '<img loading="lazy" referrerpolicy="no-referrer" class="w-full h-auto rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 my-6 object-cover hover:opacity-95 transition-opacity block"'
+    );
+  };
 
   const renderTimelineEvent = (event: TimelineEvent) => {
     const isAi = event.direction === 'outbound';
@@ -139,10 +152,10 @@ const Inbox: React.FC = () => {
   if (loading) return <div className="h-screen flex items-center justify-center text-gray-400">Loading Intelligence...</div>;
 
   return (
-    <div className="h-[calc(100vh-6rem)] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm flex overflow-hidden">
+    <div className="h-[calc(100vh-6rem)] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm flex overflow-hidden relative">
         
         {/* LEFT PANE: Thread List (Hidden on Mobile if Chat Open) */}
-        <div className={`w-full md:w-80 border-r border-gray-200 dark:border-gray-700 flex flex-col bg-gray-50 dark:bg-gray-800 flex-shrink-0 ${selectedId ? 'hidden md:flex' : 'flex'}`}>
+        <div className={`w-full lg:w-80 border-r border-gray-200 dark:border-gray-700 flex flex-col bg-gray-50 dark:bg-gray-800 flex-shrink-0 ${selectedId ? 'hidden lg:flex' : 'flex'}`}>
             <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <div className="relative">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -153,7 +166,7 @@ const Inbox: React.FC = () => {
                 {conversations.map(conv => (
                     <div 
                         key={conv.id}
-                        onClick={() => setSelectedId(conv.id)}
+                        onClick={() => { setSelectedId(conv.id); setShowMobileDetail(false); }}
                         className={`p-4 border-b border-gray-100 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group ${selectedId === conv.id ? 'bg-white dark:bg-gray-700 border-l-4 border-l-blue-500 shadow-sm z-10' : 'border-l-4 border-l-transparent'}`}
                     >
                         <div className="flex justify-between items-start mb-1">
@@ -177,15 +190,15 @@ const Inbox: React.FC = () => {
             </div>
         </div>
 
-        {/* CENTER PANE: Unified Feed (Visible on Mobile if Selected) */}
-        <div className={`flex-1 flex flex-col bg-[#F3F4F6] dark:bg-gray-900 relative min-w-0 ${!selectedId ? 'hidden md:flex' : 'flex'}`}>
+        {/* CENTER PANE: Unified Feed */}
+        <div className={`flex-1 flex flex-col bg-[#F3F4F6] dark:bg-gray-900 relative min-w-0 ${!selectedId ? 'hidden lg:flex' : 'flex'}`}>
             {selectedConversation ? (
                 <>
                     {/* Header */}
                     <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-between items-center shadow-sm z-10 flex-shrink-0">
                         <div className="flex items-center gap-3">
-                             <button onClick={() => setSelectedId(null)} className="md:hidden p-1 text-gray-500 hover:bg-gray-100 rounded">
-                                 <ChevronLeft size={20} />
+                             <button onClick={() => setSelectedId(null)} className="lg:hidden p-1 text-gray-500 hover:bg-gray-100 rounded">
+                                 <ChevronLeft size={24} />
                              </button>
                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900 dark:to-indigo-900 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold text-sm border border-blue-200 dark:border-blue-800">
                                 {selectedConversation.leadName.substring(0,2).toUpperCase()}
@@ -198,13 +211,21 @@ const Inbox: React.FC = () => {
                              </div>
                         </div>
                         <div className="flex gap-2">
+                             {/* Mobile Info Toggle */}
+                             <button 
+                                onClick={() => setShowMobileDetail(!showMobileDetail)}
+                                className="xl:hidden p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                             >
+                                 <Info size={20} />
+                             </button>
+
                             {selectedConversation.requiresHuman && (
-                                <button className="px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-md shadow hover:bg-red-700 flex items-center gap-1">
+                                <button className="hidden sm:flex px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-md shadow hover:bg-red-700 items-center gap-1">
                                     <AlertTriangle size={12} /> Take Over
                                 </button>
                             )}
                             {selectedConversation.lead?.status === 'Meeting Booked' && (
-                                <div className="px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold rounded-md border border-green-200 dark:border-green-800 flex items-center gap-1">
+                                <div className="hidden sm:flex px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold rounded-md border border-green-200 dark:border-green-800 items-center gap-1">
                                     <CheckCircle2 size={12} /> Booked
                                 </div>
                             )}
@@ -248,72 +269,88 @@ const Inbox: React.FC = () => {
             )}
         </div>
 
-        {/* RIGHT PANE: Intelligence Dossier (Hidden on Mobile/Tablet usually, or show on XL) */}
+        {/* RIGHT PANE: Intelligence Dossier (Responsive Modal on Mobile, Sidebar on XL) */}
         {selectedConversation && selectedConversation.lead && (
-            <div className="w-80 border-l border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-shrink-0 overflow-y-auto hidden xl:block">
-                <div className="p-6 space-y-8">
-                    {/* Status Card */}
-                    <div className="bg-gray-50 dark:bg-gray-750 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
-                        <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Lead Status</h4>
-                        <div className="flex justify-between items-center mb-2">
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">Score</span>
-                            <span className={`text-lg font-bold ${selectedConversation.lead.score > 70 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>{selectedConversation.lead.score}/100</span>
-                        </div>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5 mb-4">
-                            <div className={`h-1.5 rounded-full ${selectedConversation.lead.score > 70 ? 'bg-green-500' : 'bg-yellow-500'}`} style={{width: `${selectedConversation.lead.score}%`}}></div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-center">
-                            <div className="bg-white dark:bg-gray-700 p-2 rounded border border-gray-200 dark:border-gray-600">
-                                <p className="text-[10px] text-gray-400">Sent</p>
-                                <p className="text-sm font-bold text-gray-900 dark:text-white">{selectedConversation.lead.emailsSentCount}</p>
-                            </div>
-                            <div className="bg-white dark:bg-gray-700 p-2 rounded border border-gray-200 dark:border-gray-600">
-                                <p className="text-[10px] text-gray-400">Opened</p>
-                                <p className="text-sm font-bold text-gray-900 dark:text-white">{selectedConversation.lead.emailsOpenedCount}</p>
-                            </div>
-                        </div>
-                    </div>
+            <div className={`
+                ${showMobileDetail ? 'fixed inset-0 z-50 flex justify-end' : 'hidden xl:block'}
+                xl:relative xl:w-80 xl:flex-shrink-0
+            `}>
+                {/* Mobile Overlay */}
+                <div 
+                    className={`absolute inset-0 bg-black/30 backdrop-blur-sm xl:hidden ${showMobileDetail ? 'block' : 'hidden'}`}
+                    onClick={() => setShowMobileDetail(false)}
+                ></div>
 
-                    {/* Research Report */}
-                    <div>
-                        <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                            <Sparkles size={12} className="text-purple-500" /> Research Report
-                        </h4>
-                        <div className="prose prose-sm prose-indigo dark:prose-invert bg-purple-50 dark:bg-purple-900/10 p-4 rounded-xl border border-purple-100 dark:border-purple-800 text-xs text-gray-700 dark:text-gray-300 max-h-96 overflow-y-auto scrollbar-thin">
-                             {/* Safely render HTML report */}
-                             {selectedConversation.lead.researchReport ? (
-                                 <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedConversation.lead.researchReport) }} />
-                             ) : (
-                                 <p className="italic text-gray-400">Research pending...</p>
-                             )}
-                        </div>
-                    </div>
-
-                    {/* Company Info */}
-                    <div>
-                        <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Profile</h4>
-                        <div className="space-y-3">
-                            <div className="flex gap-3 items-start">
-                                <div className="mt-0.5"><User size={14} className="text-gray-400" /></div>
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900 dark:text-white">{selectedConversation.lead.jobTitle}</p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">{selectedConversation.lead.company}</p>
-                                </div>
-                            </div>
-                            <div className="flex gap-3 items-start">
-                                <div className="mt-0.5"><Clock size={14} className="text-gray-400" /></div>
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900 dark:text-white">Timezone</p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">{selectedConversation.lead.country}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="pt-6 border-t border-gray-100 dark:border-gray-700">
-                        <button className="w-full py-2 bg-gray-900 dark:bg-gray-700 text-white rounded-lg text-xs font-bold hover:bg-gray-800 dark:hover:bg-gray-600 transition-colors">
-                            View Full CRM Record
+                <div className={`
+                    w-full h-full md:max-w-md xl:w-full bg-white dark:bg-gray-800 
+                    border-l border-gray-200 dark:border-gray-700 
+                    flex flex-col shadow-2xl xl:shadow-none relative z-10 animate-slide-in-right xl:animate-none
+                `}>
+                    {/* Header (Mobile Only) */}
+                    <div className="flex xl:hidden justify-between items-center p-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-750">
+                        <h3 className="font-bold text-gray-900 dark:text-white">Lead Intelligence</h3>
+                        <button onClick={() => setShowMobileDetail(false)} className="p-1 text-gray-500">
+                            <X size={24} />
                         </button>
+                    </div>
+
+                    <div className="p-6 space-y-8 overflow-y-auto flex-1">
+                        {/* Status Card */}
+                        <div className="bg-gray-50 dark:bg-gray-750 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
+                            <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Lead Status</h4>
+                            <div className="flex justify-between items-center mb-2">
+                                <span className="text-sm font-medium text-gray-900 dark:text-white">Score</span>
+                                <span className={`text-lg font-bold ${selectedConversation.lead.score > 70 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>{selectedConversation.lead.score}/100</span>
+                            </div>
+                            <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5 mb-4">
+                                <div className={`h-1.5 rounded-full ${selectedConversation.lead.score > 70 ? 'bg-green-500' : 'bg-yellow-500'}`} style={{width: `${selectedConversation.lead.score}%`}}></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-center">
+                                <div className="bg-white dark:bg-gray-700 p-2 rounded border border-gray-200 dark:border-gray-600">
+                                    <p className="text-[10px] text-gray-400">Sent</p>
+                                    <p className="text-sm font-bold text-gray-900 dark:text-white">{selectedConversation.lead.emailsSentCount}</p>
+                                </div>
+                                <div className="bg-white dark:bg-gray-700 p-2 rounded border border-gray-200 dark:border-gray-600">
+                                    <p className="text-[10px] text-gray-400">Opened</p>
+                                    <p className="text-sm font-bold text-gray-900 dark:text-white">{selectedConversation.lead.emailsOpenedCount}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Research Report */}
+                        <div>
+                            <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                                <Sparkles size={12} className="text-purple-500" /> Research Report
+                            </h4>
+                            <div className="prose prose-sm prose-indigo dark:prose-invert bg-purple-50 dark:bg-purple-900/10 p-4 rounded-xl border border-purple-100 dark:border-purple-800 text-xs text-gray-700 dark:text-gray-300 max-h-96 overflow-y-auto scrollbar-thin">
+                                 {selectedConversation.lead.researchReport ? (
+                                     <div dangerouslySetInnerHTML={{ __html: formatReport(selectedConversation.lead.researchReport) }} />
+                                 ) : (
+                                     <p className="italic text-gray-400">Research pending...</p>
+                                 )}
+                            </div>
+                        </div>
+
+                        {/* Company Info */}
+                        <div>
+                            <h4 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Profile</h4>
+                            <div className="space-y-3">
+                                <div className="flex gap-3 items-start">
+                                    <div className="mt-0.5"><User size={14} className="text-gray-400" /></div>
+                                    <div>
+                                        <p className="text-xs font-bold text-gray-900 dark:text-white">{selectedConversation.lead.jobTitle}</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">{selectedConversation.lead.company}</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-3 items-start">
+                                    <div className="mt-0.5"><Clock size={14} className="text-gray-400" /></div>
+                                    <div>
+                                        <p className="text-xs font-bold text-gray-900 dark:text-white">Timezone</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">{selectedConversation.lead.country}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

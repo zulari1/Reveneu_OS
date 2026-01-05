@@ -1,9 +1,23 @@
+
 import React, { useEffect, useState } from 'react';
-import { Calendar, Video, Clock, CheckCircle, XCircle, User, Bot, ExternalLink, X, Sparkles, FileText, MapPin, Link as LinkIcon, AlertTriangle } from 'lucide-react';
+import { Calendar, Video, Clock, CheckCircle, XCircle, User, Bot, ExternalLink, X, Sparkles, FileText, MapPin, Link as LinkIcon, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { getMeetings, getLeads } from '../services/api';
 import { Meeting, UnifiedLead } from '../types';
 import { SHEET_IDS } from '../constants';
 import DOMPurify from 'dompurify';
+
+const KPI = ({ icon: Icon, label, value, sub, color }: any) => (
+    <div className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-between">
+        <div>
+            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{label}</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
+            {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+        </div>
+        <div className={`p-3 rounded-lg ${color}`}>
+            <Icon size={20} />
+        </div>
+    </div>
+);
 
 const Meetings: React.FC = () => {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -24,6 +38,19 @@ const Meetings: React.FC = () => {
     };
     fetchData();
   }, []);
+
+  // Improved HTML Formatter for AI Reports
+  const formatReport = (html: string) => {
+    if (!html) return '';
+    const clean = DOMPurify.sanitize(html, {
+        ADD_TAGS: ['img'],
+        ADD_ATTR: ['src', 'alt', 'class', 'style', 'width', 'height'],
+    });
+    return clean.replace(
+        /<img/g, 
+        '<img loading="lazy" referrerpolicy="no-referrer" class="w-full h-auto rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 my-6 object-cover hover:opacity-95 transition-opacity block"'
+    );
+  };
 
   const displayedMeetings = activeTab === 'upcoming' 
     ? meetings.filter(m => !m.date || new Date(m.date) >= new Date()) 
@@ -142,7 +169,7 @@ const Meetings: React.FC = () => {
                                         href={meeting.link} 
                                         target="_blank" 
                                         rel="noreferrer"
-                                        className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2"
+                                        className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2 w-full md:w-auto justify-center"
                                     >
                                         <Video size={16} />
                                         Join Meeting
@@ -166,46 +193,54 @@ const Meetings: React.FC = () => {
             )}
         </div>
 
-        {/* Lead Analysis Drawer */}
+        {/* Lead Analysis Drawer (Responsive Full Screen) */}
         {selectedLead && (
             <div className="fixed inset-0 z-50 flex justify-end">
                 <div className="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity" onClick={() => setSelectedLead(null)}></div>
-                <div className="relative w-full max-w-2xl bg-white dark:bg-gray-900 h-full shadow-2xl flex flex-col animate-slide-in-right transform transition-transform">
+                <div className="relative w-full h-full md:max-w-2xl bg-white dark:bg-gray-900 shadow-2xl flex flex-col animate-slide-in-right transform transition-transform">
                     {/* Drawer Header */}
-                    <div className="p-6 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex justify-between items-start">
-                        <div className="flex gap-4">
-                            <div className="w-14 h-14 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-xl font-bold text-gray-700 dark:text-gray-200 shadow-sm">
-                                {selectedLead.firstName[0]}{selectedLead.lastName[0]}
-                            </div>
-                            <div>
-                                <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedLead.firstName} {selectedLead.lastName}</h3>
-                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mt-0.5">
-                                    <span>{selectedLead.jobTitle}</span>
-                                    <span className="text-gray-300 dark:text-gray-600">•</span>
-                                    <span className="font-medium text-gray-900 dark:text-white">{selectedLead.company}</span>
-                                </div>
-                                <div className="flex gap-2 mt-3">
-                                    <span className="text-xs px-2 py-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded text-gray-600 dark:text-gray-300 flex items-center gap-1">
-                                        <MapPin size={10} /> {selectedLead.country}
-                                    </span>
-                                    <a 
-                                        href={`https://docs.google.com/spreadsheets/d/${SHEET_IDS.LEAD_GEN}/edit`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-xs px-2 py-1 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-900/50 flex items-center gap-1 transition-colors"
-                                    >
-                                        <ExternalLink size={10} /> Lead Gen Sheet
-                                    </a>
-                                </div>
-                            </div>
+                    <div className="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex flex-col gap-3">
+                        <div className="flex items-center gap-2 md:hidden">
+                            <button onClick={() => setSelectedLead(null)} className="p-1 -ml-2 text-gray-600 dark:text-gray-300">
+                                <ArrowLeft size={20} />
+                            </button>
+                            <span className="font-bold text-gray-900 dark:text-white">Meeting Prep</span>
                         </div>
-                        <button onClick={() => setSelectedLead(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors">
-                            <X size={24} />
-                        </button>
+                        <div className="flex justify-between items-start">
+                            <div className="flex gap-4">
+                                <div className="w-14 h-14 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-xl font-bold text-gray-700 dark:text-gray-200 shadow-sm flex-shrink-0">
+                                    {selectedLead.firstName[0]}{selectedLead.lastName[0]}
+                                </div>
+                                <div>
+                                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedLead.firstName} {selectedLead.lastName}</h3>
+                                    <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mt-0.5">
+                                        <span>{selectedLead.jobTitle}</span>
+                                        <span className="text-gray-300 dark:text-gray-600 hidden md:inline">•</span>
+                                        <span className="font-medium text-gray-900 dark:text-white">{selectedLead.company}</span>
+                                    </div>
+                                    <div className="flex gap-2 mt-3">
+                                        <span className="text-xs px-2 py-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded text-gray-600 dark:text-gray-300 flex items-center gap-1">
+                                            <MapPin size={10} /> {selectedLead.country}
+                                        </span>
+                                        <a 
+                                            href={`https://docs.google.com/spreadsheets/d/${SHEET_IDS.LEAD_GEN}/edit`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-xs px-2 py-1 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 rounded hover:bg-green-100 dark:hover:bg-green-900/50 flex items-center gap-1 transition-colors"
+                                        >
+                                            <ExternalLink size={10} /> Lead Gen Sheet
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <button onClick={() => setSelectedLead(null)} className="hidden md:block p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors">
+                                <X size={24} />
+                            </button>
+                        </div>
                     </div>
                     
                     {/* Drawer Content */}
-                    <div className="flex-1 overflow-y-auto p-6 space-y-8">
+                    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 md:space-y-8">
                          {/* Meeting Prep Alert */}
                          <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-xl p-4 flex gap-3">
                             <Sparkles className="text-indigo-600 dark:text-indigo-400 flex-shrink-0" size={20} />
@@ -225,7 +260,7 @@ const Meetings: React.FC = () => {
                             </h4>
                             <div className="prose prose-sm prose-blue dark:prose-invert bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm text-gray-700 dark:text-gray-300 max-w-none">
                                 {selectedLead.researchReport ? (
-                                     <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedLead.researchReport) }} />
+                                     <div dangerouslySetInnerHTML={{ __html: formatReport(selectedLead.researchReport) }} />
                                 ) : (
                                      <div className="text-center py-8 text-gray-400 italic flex flex-col items-center">
                                          <AlertTriangle size={24} className="mb-2 opacity-50" />
@@ -236,7 +271,7 @@ const Meetings: React.FC = () => {
                         </section>
                         
                         {/* Engagement Stats */}
-                        <section className="grid grid-cols-2 gap-4">
+                        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
                                 <h5 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-2">Campaign Activity</h5>
                                 <div className="space-y-2">
@@ -255,39 +290,38 @@ const Meetings: React.FC = () => {
                                 </div>
                             </div>
                              <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
-                                <h5 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-2">Lead Score</h5>
-                                <div className="flex items-center gap-3">
-                                    <div className={`text-3xl font-bold ${selectedLead.score > 70 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>
-                                        {selectedLead.score}
+                                <h5 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-2">AI Engagement</h5>
+                                <div className="space-y-2">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600 dark:text-gray-400">Status</span>
+                                        <span className="font-bold text-gray-900 dark:text-white">{selectedLead.status}</span>
                                     </div>
-                                    <div className="text-xs text-gray-400">
-                                        / 100 Points
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600 dark:text-gray-400">Score</span>
+                                        <span className={`font-bold ${selectedLead.score > 70 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>{selectedLead.score}/100</span>
                                     </div>
-                                </div>
-                                <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5 mt-3">
-                                    <div 
-                                        className={`h-1.5 rounded-full ${selectedLead.score > 70 ? 'bg-green-500' : 'bg-yellow-500'}`} 
-                                        style={{width: `${selectedLead.score}%`}}
-                                    ></div>
+                                     <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600 dark:text-gray-400">Replied</span>
+                                        <span className="font-bold text-gray-900 dark:text-white">{selectedLead.replied ? 'Yes' : 'No'}</span>
+                                    </div>
                                 </div>
                             </div>
                         </section>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex justify-end gap-3">
-                        <button 
-                             onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${SHEET_IDS.LEAD_GEN}/edit`, '_blank')}
-                             className="px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600"
-                        >
-                            Open Raw Data
+                    {/* Drawer Footer */}
+                    <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-end gap-3 pb-8 md:pb-4">
+                        <button onClick={() => setSelectedLead(null)} className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                            Close
                         </button>
-                        <button 
-                            onClick={() => setSelectedLead(null)}
-                            className="px-6 py-2 bg-gray-900 dark:bg-gray-700 text-white rounded-lg text-sm font-bold hover:bg-gray-800 dark:hover:bg-gray-600 shadow-sm"
-                        >
-                            Close Dossier
-                        </button>
+                         <a 
+                            href={selectedLead.linkedinUrl} 
+                            target="_blank" 
+                            rel="noreferrer"
+                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors shadow-sm"
+                         >
+                             View on LinkedIn
+                         </a>
                     </div>
                 </div>
             </div>
@@ -295,20 +329,5 @@ const Meetings: React.FC = () => {
     </div>
   );
 };
-
-const KPI = ({ icon: Icon, label, value, sub, color }: any) => (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex items-center gap-4">
-        <div className={`p-3 rounded-lg ${color}`}>
-            <Icon size={24} />
-        </div>
-        <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-            <div className="flex items-baseline gap-2">
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
-                {sub && <span className="text-xs text-green-600 dark:text-green-400 font-medium">{sub}</span>}
-            </div>
-        </div>
-    </div>
-);
 
 export default Meetings;
