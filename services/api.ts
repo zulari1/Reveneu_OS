@@ -1,6 +1,6 @@
 
 import { API_KEY, SHEET_IDS, RANGES } from '../constants';
-import { UnifiedLead, Conversation, Meeting, WorkflowLog, AgentStatus, WebLead, TimelineEvent } from '../types';
+import { UnifiedLead, Conversation, Meeting, WorkflowLog, AgentStatus, WebLead, TimelineEvent, WebConversationThread, KnowledgeDocument } from '../types';
 
 // --- Helper Functions ---
 
@@ -384,14 +384,87 @@ export const getMeetings = async (): Promise<Meeting[]> => {
 
 export const getWebLeads = async (): Promise<WebLead[]> => {
   const rows = await fetchSheet(SHEET_IDS.WEB_AI, RANGES.WEB_LEADS);
-  return rows.map((row, idx) => ({
+  // Check if first row is header
+  const dataRows = rows[0]?.[0] === 'Lead_ID' ? rows.slice(1) : rows;
+
+  return dataRows.map((row, idx) => ({
     id: row[0] || `web-${idx}`,
-    email: row[4],
+    conversationId: row[1] || '',
+    firstName: row[2] || 'Unknown',
+    lastName: row[3] || '',
+    email: row[4] || '',
+    phone: row[5] || '',
+    company: row[6] || '',
+    website: row[7] || '',
+    country: row[8] || '',
+    timezone: row[9] || '',
+    source: row[10] || 'Web Agent',
+    firstSeen: row[11] || new Date().toISOString(),
+    lastSeen: row[12] || new Date().toISOString(),
+    sessions: parseInt(row[13] || '1'),
     intent: row[14] || 'General',
-    status: row[15] || 'New',
-    source: 'Website Chat',
-    timestamp: row[11] || new Date().toISOString()
+    qualificationStatus: row[15] || 'Unqualified',
+    status: row[16] || 'New',
+    assignedAgent: row[17] || 'AI',
+    notes: row[18] || ''
   }));
+};
+
+export const getWebConversations = async (): Promise<WebConversationThread[]> => {
+  const rows = await fetchSheet(SHEET_IDS.WEB_AI, RANGES.WEB_CONVO);
+  const threadMap = new Map<string, WebConversationThread>();
+
+  // Columns:
+  // 0: Conversation_ID
+  // 1: Lead_ID
+  // 2: Channel
+  // 3: Message_Timestamp
+  // 4: Message_Direction (Usually 'Incoming')
+  // 5: Message_Type
+  // 6: Message_Text (User)
+  // 7: AI_Response (AI)
+  // 8: AI_Intent
+
+  rows.forEach((row, idx) => {
+     const convId = row[0];
+     if (!convId) return;
+
+     if (!threadMap.has(convId)) {
+         threadMap.set(convId, {
+             conversationId: convId,
+             leadId: row[1],
+             channel: row[2],
+             startTime: row[3],
+             lastTime: row[3],
+             messages: [],
+             primaryIntent: row[8] || 'General',
+             messageCount: 0
+         });
+     }
+
+     const thread = threadMap.get(convId)!;
+     const timestamp = row[3];
+
+     // We treat each row as a Turn (User Q + AI A)
+     
+     // 1. Add Message Pair
+     thread.messages.push({
+         id: `msg-${convId}-${idx}`,
+         timestamp: timestamp,
+         userMessage: row[6],
+         aiResponse: row[7],
+         intent: row[8]
+     });
+
+     // Update thread stats
+     if (new Date(timestamp).getTime() > new Date(thread.lastTime).getTime()) {
+         thread.lastTime = timestamp;
+         thread.primaryIntent = row[8] || thread.primaryIntent; // Update intent to latest
+     }
+     thread.messageCount += 1;
+  });
+
+  return Array.from(threadMap.values()).sort((a, b) => new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime());
 };
 
 export const getWorkflowLogs = async (): Promise<WorkflowLog[]> => {
@@ -433,4 +506,19 @@ export const getAgentsStatus = async (): Promise<AgentStatus[]> => {
       successRate: Math.round((successCount / (agentLogs.length || 1)) * 100)
     };
   });
+};
+
+export const getKnowledgeDocuments = async (): Promise<KnowledgeDocument[]> => {
+  const rows = await fetchSheet(SHEET_IDS.KNOWLEDGE, RANGES.KNOWLEDGE);
+  return rows.map((row, idx) => ({
+    id: row[0] || `doc-${idx}`,
+    name: row[2] || 'Untitled Document',
+    type: row[3] || 'Unknown',
+    date: row[4] || new Date().toISOString().split('T')[0],
+    size: parseFloat(row[5] || '0'),
+    url: row[6] || '#',
+    totalPages: row[7] || '-',
+    status: row[8] || 'Pending',
+    notes: row[10] || ''
+  }));
 };

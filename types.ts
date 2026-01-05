@@ -124,11 +124,43 @@ export interface Meeting {
 
 export interface WebLead {
   id: string;
+  conversationId: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  intent: string;
-  status: string;
+  phone: string;
+  company: string;
+  website: string;
+  country: string;
+  timezone: string;
   source: string;
+  firstSeen: string;
+  lastSeen: string;
+  sessions: number;
+  intent: string;
+  qualificationStatus: string;
+  status: string;
+  assignedAgent: string;
+  notes: string;
+}
+
+export interface WebConversationMessage {
+  id: string;
   timestamp: string;
+  userMessage: string;
+  aiResponse: string;
+  intent: string;
+}
+
+export interface WebConversationThread {
+  conversationId: string;
+  leadId: string;
+  channel: string;
+  startTime: string;
+  lastTime: string;
+  messages: WebConversationMessage[];
+  primaryIntent: string;
+  messageCount: number;
 }
 
 export interface WorkflowLog {
@@ -170,4 +202,16 @@ export interface AgentStatus {
   lastAction: string;
   lastRun: string;
   successRate: number;
+}
+
+export interface KnowledgeDocument {
+  id: string;
+  name: string;
+  type: string;
+  size: number; // MB
+  date: string;
+  status: string; // 'Pending' | 'In Progress' | 'Completed' | 'Failed'
+  url: string;
+  totalPages: string;
+  notes: string;
 }
